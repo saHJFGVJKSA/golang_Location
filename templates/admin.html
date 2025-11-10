@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- 管理页面HTML文档 -->
+<html lang="zh-CN">
+<head>
+  <!-- 文档字符集 -->
+  <meta charset="UTF-8" />
+  
+  <!-- 视口设置，确保在移动设备上正确显示 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <!-- 页面标题 -->
+  <title>签到管理</title>
+  
+  <!-- 引入公共样式表 -->
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  
+  <!-- 页面内联样式 -->
+  <style>
+    /* 容器样式：设置最大宽度、居中显示、内边距 */
+    .container { max-width: 1000px; margin: 40px auto; padding: 16px; }
+    
+    /* 表格样式：宽度100%、边框合并 */
+    table { width: 100%; border-collapse: collapse; }
+    
+    /* 表头和单元格样式：下边框、内边距、文本左对齐 */
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    
+    /* 等宽字体样式：用于显示坐标等数据 */
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <!-- 页面主要内容容器 -->
+  <div class="container">
+    <!-- 页面标题 -->
+    <h1>签到管理</h1>
+    
+    <!-- 页面导航链接 -->
+    <p>
+      <!-- 导出CSV链接 -->
+      <a href="/api/export">导出 CSV</a> | 
+      
+      <!-- 返回首页链接 -->
+      <a href="/">返回首页</a>
+    </p>
+    
+    <!-- 签到记录表格 -->
+    <table>
+      <!-- 表头 -->
+      <thead>
+        <tr>
+          <!-- ID列 -->
+          <th>ID</th>
+          
+          <!-- 时间列 -->
+          <th>时间</th>
+          
+          <!-- 纬度列 -->
+          <th>纬度(lat)</th>
+          
+          <!-- 经度列 -->
+          <th>经度(lng)</th>
+          
+          <!-- 精度列 -->
+          <th>精度(m)</th>
+          
+          <!-- 备注列 -->
+          <th>备注</th>
+          
+          <!-- IP地址列 -->
+          <th>IP</th>
+          
+          <!-- User-Agent列 -->
+          <th>User-Agent</th>
+        </tr>
+      </thead>
+      
+      <!-- 表格主体内容 -->
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  
+  <!-- 页面脚本 -->
+  <script>
+    // 异步加载签到记录函数
+    async function load() {
+      // 向API发送请求获取最多1000条签到记录
+      const res = await fetch('/api/list?limit=1000');
+      const items = await res.json();
+      
+      // 获取表格主体元素
+      const tbody = document.getElementById('tbody');
+      
+      // 将记录数据渲染为表格行
+      tbody.innerHTML = items.map(row => `
+        <tr>
+          <!-- 记录ID -->
+          <td>${row.ID}</td>
+          
+          <!-- 创建时间（格式化为本地时间） -->
+          <td>${new Date(row.CreatedAt).toLocaleString()}</td>
+          
+          <!-- 纬度（使用等宽字体显示） -->
+          <td class="mono">${row.Latitude.toFixed(6)}</td>
+          
+          <!-- 经度（使用等宽字体显示） -->
+          <td class="mono">${row.Longitude.toFixed(6)}</td>
+          
+          <!-- 精度（处理可能为空的情况） -->
+          <td>${row.Accuracy?.Float64 ?? ''}</td>
+          
+          <!-- 备注（处理可能为空的情况） -->
+          <td>${row.Note?.String ?? ''}</td>
+          
+          <!-- IP地址（处理可能为空的情况） -->
+          <td>${row.IP?.String ?? ''}</td>
+          
+          <!-- User-Agent（使用等宽字体显示，处理可能为空的情况） -->
+          <td class="mono">${row.UserAgent?.String ?? ''}</td>
+        </tr>
+      `).join('');
+    }
+    
+    // 页面加载完成后调用load函数
+    load();
+  </script>
+</body>
+</html>

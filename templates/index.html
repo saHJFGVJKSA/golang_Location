@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!-- 首页HTML文档 -->
+<html lang="zh-CN">
+<head>
+  <!-- 文档字符集 -->
+  <meta charset="UTF-8" />
+  
+  <!-- 视口设置，确保在移动设备上正确显示 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <!-- 页面标题 -->
+  <title>位置签到</title>
+  
+  <!-- 引入样式表 -->
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  
+  <!-- 引入Leaflet地图库的CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- 支持系统深色/浅色主题 -->
+  <meta name="color-scheme" content="light dark" />
+  
+  <!-- 引入Leaflet地图库的JavaScript（延迟加载） -->
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- 引入自定义JavaScript应用逻辑（延迟加载） -->
+  <script defer src="/static/js/app.js"></script>
+  
+  <!-- 页面内联样式 -->
+  <style>
+    /* 容器样式：设置最大宽度、居中显示、内边距 */
+    .container { max-width: 720px; margin: 40px auto; padding: 16px; }
+    
+    /* 卡片样式：边框、圆角、内边距 */
+    .card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    
+    /* 行布局：弹性布局、间距、垂直居中、换行 */
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    
+    /* 行内子元素：自动填充可用空间 */
+    .row > * { flex: 1 1 auto; }
+    
+    /* 次要文本样式：透明度、字体大小 */
+    .muted { opacity: .7; font-size: .9em; }
+    
+    /* 输入框和文本域样式：宽度、内边距、圆角、边框、背景色、文字颜色 */
+    input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: inherit; }
+    
+    /* 按钮样式：内边距、圆角、边框、背景色、文字颜色、鼠标指针 */
+    button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--primary); color: #fff; cursor: pointer; }
+    
+    /* 禁用按钮样式：降低透明度、改变鼠标指针 */
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    
+    /* 等宽字体样式：用于显示坐标等数据 */
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    
+    /* 地图容器样式：高度、圆角、隐藏溢出、边框 */
+    #map { height: 360px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  </style>
+  
+  <!-- 应用配置脚本 -->
+  <script>
+    // 设置应用配置，限制列表显示数量为20条
+    window.__APP_CONFIG__ = { listLimit: 20 };
+  </script>
+  
+  <!-- 网站图标 -->
+  <link rel="icon" href="data:," />
+  
+  <!-- 权限策略：只允许同源网站获取地理位置 -->
+  <meta http-equiv="Permissions-Policy" content="geolocation=(self)">
+  
+  <!-- 页面描述 -->
+  <meta name="description" content="本地运行的签到系统（无需云服务器）" />
+  
+  <!-- 主题颜色 -->
+  <meta name="theme-color" content="#0ea5e9" />
+  
+  <!-- 支持PWA应用 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="位置签到" />
+  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgo=" />
+</head>
+<body>
+  <!-- 页面主要内容容器 -->
+  <div class="container">
+    <!-- 页面标题 -->
+    <h1>位置签到</h1>
+    
+    <!-- 页面副标题 -->
+    <p class="muted">使用浏览器定位并保存到本机数据库（SQLite）。</p>
+
+    <!-- 签到卡片 -->
+    <div class="card" id="checkin-card">
+      <!-- 按钮行 -->
+      <div class="row">
+        <!-- 获取定位按钮 -->
+        <button id="btn-locate">获取定位</button>
+        
+        <!-- 提交签到按钮（初始状态禁用） -->
+        <button id="btn-checkin" disabled>提交签到</button>
+      </div>
+      
+      <!-- 备注输入区域 -->
+      <div style="margin-top:12px;">
+        <textarea id="note" rows="3" placeholder="备注（可选）"></textarea>
+      </div>
+      
+      <!-- 坐标显示区域 -->
+      <div style="margin-top:12px;" class="mono" id="coords">坐标：-</div>
+      
+      <!-- 状态显示区域 -->
+      <div class="muted" id="status" style="margin-top:8px;">等待定位...</div>
+    </div>
+
+    <!-- 最近签到标题 -->
+    <h2 style="margin-top:28px;">最近签到</h2>
+    
+    <!-- 地图显示区域 -->
+    <div id="map" class="card" style="padding:0; margin-bottom:12px;"></div>
+    
+    <!-- 签到列表显示区域 -->
+    <div id="list" class="card"></div>
+    
+    <!-- 链接行 -->
+    <div class="row" style="margin-top:12px;">
+      <!-- 管理页面链接 -->
+      <a href="/admin" target="_blank">管理页</a>
+      
+      <!-- 导出CSV链接 -->
+      <a href="/api/export">导出 CSV</a>
+    </div>
+  </div>
+</body>
+</html>

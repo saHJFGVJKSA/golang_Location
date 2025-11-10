@@ -1,0 +1,45 @@
+/* 定义CSS自定义属性（CSS变量）用于深色主题 */
+:root{
+  /* 深色主题下的颜色定义 */
+  --bg:#0b0b0b;       /* 背景色 */
+  --fg:#f5f5f5;       /* 前景色（文字颜色） */
+  --surface:#111;     /* 表面色（卡片等元素背景色） */
+  --border:#333;      /* 边框颜色 */
+  --primary:#0ea5e9   /* 主色调（按钮等重要元素颜色） */
+}
+
+/* 媒体查询：检测系统是否使用浅色主题 */
+@media (prefers-color-scheme: light){ 
+  :root{
+    /* 浅色主题下的颜色定义 */
+    --bg:#ffffff;       /* 背景色（白色） */
+    --fg:#0b0b0b;       /* 前景色（文字颜色，接近黑色） */
+    --surface:#fafafa;  /* 表面色（浅灰色） */
+    --border:#e5e7eb;   /* 边框颜色（浅灰色） */
+    --primary:#0284c7   /* 主色调（深蓝色） */
+  } 
+}
+
+/* 重置HTML和body元素的默认边距和内边距 */
+html,body{ 
+  margin:0; 
+  padding:0; 
+  
+  /* 设置背景色和文字颜色为CSS变量值 */
+  background:var(--bg); 
+  color:var(--fg); 
+  
+  /* 设置字体族，优先使用系统UI字体 */
+  font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif 
+}
+
+/* 链接样式 */
+a{ 
+  color: var(--primary);  /* 使用主色调 */
+  text-decoration: none     /* 去除下划线 */
+}
+
+/* 标题元素的下边距 */
+h1,h2{ 
+  margin: 0 0 12px 0 
+}
